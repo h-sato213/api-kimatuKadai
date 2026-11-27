@@ -7,8 +7,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class SnsApiApplication {
 
     public static void main(String[] args) {
-//        SpringApplication.run(SnsApiApplication.class, args);
-        System.out.println("hello");
+        SpringApplication.run(SnsApiApplication.class, args);
+//        System.out.println("hello");
     }
 
 }
