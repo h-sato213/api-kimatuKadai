@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNS タイムライン</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #1c1e21;
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        /* ================= ヘッダー ================= */
+        header {
+            background-color: #ffffff;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        header h1 {
+            font-size: 1.25rem;
+            color: #1877f2;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .header-actions button {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .btn-refresh {
+            background-color: #e4e6eb;
+            color: #050505;
+        }
+        .btn-refresh:hover {
+            background-color: #d8dadf;
+        }
+        .btn-open-auth {
+            background-color: #1877f2;
+            color: #ffffff;
+        }
+        .btn-open-auth:hover {
+            background-color: #166fe5;
+        }
+        .btn-logout {
+            background-color: #fce8e6;
+            color: #c5221f;
+        }
+        .btn-logout:hover {
+            background-color: #fad2cf;
+        }
+
+        /* ================= タイムライン ================= */
+        .timeline-container {
+            max-width: 600px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+        .status-message {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        .status-message.error {
+            background-color: #fce8e6;
+            color: #c5221f;
+            display: block;
+        }
+        .status-message.info {
+            background-color: #ffffff;
+            color: #65676b;
+            display: block;
+        }
+        .post-card {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+            color: #65676b;
+        }
+        .user-badge {
+            font-weight: bold;
+            color: #050505;
+            font-size: 0.95rem;
+        }
+        .reply-badge {
+            display: inline-block;
+            background-color: #e7f3ff;
+            color: #1877f2;
+            font-size: 0.75rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+        }
+        .post-title {
+            font-size: 1.1rem;
+            line-height: 1.5;
+            margin-bottom: 0.75rem;
+            word-break: break-word;
+        }
+        .post-footer {
+            font-size: 0.8rem;
+            color: #8a8d91;
+            border-top: 1px solid #f0f2f5;
+            padding-top: 0.5rem;
+        }
+
+        /* ================= 認証モーダル ================= */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            z-index: 200;
+        }
+        .modal-content {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            position: relative;
+        }
+        .btn-close-modal {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            line-height: 1;
+            color: #65676b;
+            cursor: pointer;
+        }
+        .btn-close-modal:hover {
+            color: #050505;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e4e6eb;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            cursor: pointer;
+            font-weight: bold;
+            color: #65676b;
+            transition: color 0.2s, border-bottom 0.2s;
+        }
+        .tab.active {
+            color: #1877f2;
+            border-bottom: 2px solid #1877f2;
+            margin-bottom: -2px;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: #333;
+        }
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #dddfe2;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        input:focus {
+            outline: none;
+            border-color: #1877f2;
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #1877f2;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 0.5rem;
+        }
+        .btn-primary:hover {
+            background-color: #166fe5;
+        }
+        .message {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            display: none;
+            word-break: break-all;
+        }
+        .message.success {
+            background-color: #e6f4ea;
+            color: #137333;
+            display: block;
+        }
+        .message.error {
+            background-color: #fce8e6;
+            color: #c5221f;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<header>
+    <h1>SNS タイムライン</h1>
+    <div class="header-actions">
+        <button class="btn-refresh" onclick="fetchTimeline()">更新</button>
+        <button id="btn-open-auth" class="btn-open-auth" onclick="openAuthModal('login')">ログイン / 新規登録</button>
+        <button id="btn-logout" class="btn-logout hidden" onclick="logout()">ログアウト</button>
+    </div>
+</header>
+
+<!-- タイムライン（ログイン不要で常時表示） -->
+<div class="timeline-container">
+    <div id="status-box" class="status-message info">読み込み中...</div>
+    <div id="timeline-list"></div>
+</div>
+
+<!-- ログイン・新規登録モーダル -->
+<div id="auth-modal" class="modal-overlay hidden" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-content">
+        <button class="btn-close-modal" onclick="closeAuthModal()" aria-label="閉じる">&times;</button>
+
+        <div class="tabs">
+            <div id="tab-login" class="tab active" onclick="switchAuthTab('login')">ログイン</div>
+            <div id="tab-register" class="tab" onclick="switchAuthTab('register')">新規登録</div>
+        </div>
+
+        <!-- ログインフォーム -->
+        <form id="login-form" onsubmit="handleAuth(event, 'login')">
+            <div class="form-group">
+                <label for="login-username">ユーザー名</label>
+                <input type="text" id="login-username" name="username" required placeholder="ユーザー名を入力">
+            </div>
+            <div class="form-group">
+                <label for="login-password">パスワード</label>
+                <input type="password" id="login-password" name="password" required placeholder="パスワードを入力">
+            </div>
+            <button type="submit" class="btn-primary">ログイン</button>
+        </form>
+
+        <!-- 新規登録フォーム -->
+        <form id="register-form" class="hidden" onsubmit="handleAuth(event, 'register')">
+            <div class="form-group">
+                <label for="reg-username">ユーザー名</label>
+                <input type="text" id="reg-username" name="username" required placeholder="ユーザー名を入力">
+            </div>
+            <div class="form-group">
+                <label for="reg-password">パスワード</label>
+                <input type="password" id="reg-password" name="password" required placeholder="パスワードを入力">
+            </div>
+            <button type="submit" class="btn-primary">アカウント登録</button>
+        </form>
+
+        <div id="auth-message" class="message"></div>
+    </div>
+</div>
+
+<!-- 分離したJavaScriptファイルを読み込み -->
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,8 +1,21 @@
 package com.example.snsapi.mapper;
 
+import com.example.snsapi.dto.Upload;
+import com.example.snsapi.viewmodel.UploadViewModel;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Mapper
 public interface SNSMapper {
+
+    //投稿を全部持ってくるやつ
+//    @Select("SELECT * FROM upload")
+//    List<Upload> getAllUploads();
+
+    @Select("SELECT upload.u_id, upload.title, upload.parent_id, upload.user_id, users.username, upload.created_at FROM upload JOIN users ON upload.user_id = users.user_id")
+    List<UploadViewModel> getAllUploads();
 
 }

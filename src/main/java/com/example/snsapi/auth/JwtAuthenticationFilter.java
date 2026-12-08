@@ -28,7 +28,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String requestPath = request.getRequestURI();
-        if(requestPath.contains("/api/auth") || requestPath.equals("/error")) {//後で変更
+        if(requestPath.contains("/sns/auth") || requestPath.equals("/error")) {//後で変更
             filterChain.doFilter(request, response);
             return;
         }

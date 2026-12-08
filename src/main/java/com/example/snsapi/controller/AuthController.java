@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/sns/auth")
 public class AuthController {
     private final AuthenticationService authenticationService;
 
@@ -30,4 +30,5 @@ public class AuthController {
         LoginResponse response = authenticationService.register(registerRequest);
         return ResponseEntity.ok(response);
     }
+
 }
