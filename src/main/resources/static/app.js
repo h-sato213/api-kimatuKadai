@@ -177,8 +177,11 @@ async function fetchTimeline() {
 }
 
 // 投稿カードの描画
+// 投稿カードの描画（いいねボタン付き）
+// 投稿カードの描画（初期表示時のいいね状態チェック付き）
 function renderUploads(uploads) {
     const timelineList = document.getElementById('timeline-list');
+    const token = localStorage.getItem('jwt_token');
 
     uploads.forEach(item => {
         const postId = item.uid ?? item.uId ?? '-';
@@ -199,11 +202,96 @@ function renderUploads(uploads) {
       </div>
       ${replyHtml}
       <div class="post-title">${escapeHtml(item.title || '')}</div>
-      <div class="post-footer">投稿ID: #${escapeHtml(String(postId))}</div>
+      <div class="post-footer">
+        <span>投稿ID: #${escapeHtml(String(postId))}</span>
+        <button class="btn-favorite" onclick="toggleFavorite(this, ${postId})">♡ いいね</button>
+      </div>
     `;
 
         timelineList.appendChild(card);
+
+        // ログイン中の場合、その投稿をすでにいいね済みか確認してボタンを更新
+        if (token && postId !== '-') {
+            const favButton = card.querySelector('.btn-favorite');
+            checkFavoriteStatus(favButton, postId, token);
+        }
     });
+}
+
+// 各投稿のいいね状態を取得してボタン表示を切り替える (GET /sns/favoriteExists/{uId})
+async function checkFavoriteStatus(buttonElement, uId, token) {
+    try {
+        const response = await fetch(`${TIMELINE_API_URL}/favoriteExists/${uId}`, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            return;
+        }
+
+        // ResponseEntity<Boolean> の true / false を取得
+        const exists = await response.json();
+
+        if (exists === true) {
+            buttonElement.classList.add('liked');
+            buttonElement.textContent = '♥ いいね済み';
+        }
+    } catch (error) {
+        console.error(`投稿 #${uId} のいいね状態取得に失敗しました:`, error);
+    }
+}
+
+// いいね登録・解除の切り替え処理
+async function toggleFavorite(buttonElement, uId) {
+    const token = localStorage.getItem('jwt_token');
+
+    // 未ログインの場合はログインモーダルを開く
+    if (!token) {
+        openAuthModal('login');
+        return;
+    }
+
+    // ボタンに 'liked' クラスが付いているかどうかで登録・解除を判定
+    const isLiked = buttonElement.classList.contains('liked');
+    const endpoint = isLiked
+        ? `${TIMELINE_API_URL}/favorite/${uId}/delete`
+        : `${TIMELINE_API_URL}/favorite/${uId}`;
+    const method = isLiked ? 'DELETE' : 'POST';
+
+    try {
+        const response = await fetch(endpoint, {
+            method: method,
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            logout('セッションが切れました。再度ログインしてください。');
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(`通信に失敗しました (ステータス: ${response.status})`);
+        }
+
+        // 204 No Content（解除成功）と 200 OK（登録成功）の両方に対応
+        if (isLiked) {
+            buttonElement.classList.remove('liked');
+            buttonElement.textContent = '♡ いいね';
+        } else {
+            buttonElement.classList.add('liked');
+            buttonElement.textContent = '♥ いいね済み';
+        }
+
+    } catch (error) {
+        alert(error.message);
+    }
 }
 
 // 日時フォーマット変換

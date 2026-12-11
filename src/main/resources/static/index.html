@@ -241,6 +241,33 @@
             color: #c5221f;
             display: block;
         }
+        .post-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: #8a8d91;
+            border-top: 1px solid #f0f2f5;
+            padding-top: 0.5rem;
+        }
+        .btn-favorite {
+            background-color: #f0f2f5;
+            color: #65676b;
+            border: none;
+            border-radius: 6px;
+            padding: 0.35rem 0.75rem;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .btn-favorite:hover {
+            background-color: #e4e6eb;
+        }
+        .btn-favorite.liked {
+            background-color: #ffebe9;
+            color: #e0245e;
+        }
     </style>
 </head>
 <body>
