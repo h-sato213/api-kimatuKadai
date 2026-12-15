@@ -30,7 +30,8 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/sns/**").permitAll()
+                        .requestMatchers("/sns", "/sns/favoriteCount").permitAll()
+                        .requestMatchers("/sns/auth/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/","/index.html","/app.js", "/favicon.ico", "/css/**", "/js/**", "/static/**").permitAll()
                         .anyRequest().authenticated()

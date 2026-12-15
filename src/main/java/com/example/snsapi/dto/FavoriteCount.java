@@ -4,6 +4,6 @@ import lombok.Data;
 
 @Data
 public class FavoriteCount {
-    long uId;
+    long upId;
     long favoriteCount;
 }

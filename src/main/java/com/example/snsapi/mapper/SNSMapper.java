@@ -15,7 +15,7 @@ public interface SNSMapper {
 //    @Select("SELECT * FROM upload")
 //    List<Upload> getAllUploads();
 
-    @Select("SELECT upload.u_id, upload.title, upload.parent_id, upload.user_id, users.username, upload.created_at FROM upload JOIN users ON upload.user_id = users.user_id")
+    @Select("SELECT upload.up_id, upload.title, upload.parent_id, upload.user_id, users.username, upload.created_at FROM upload JOIN users ON upload.user_id = users.user_id")
     List<UploadViewModel> getAllUploads();
 
 }

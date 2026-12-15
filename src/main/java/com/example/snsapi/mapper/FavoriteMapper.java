@@ -12,19 +12,19 @@ import java.util.List;
 @Mapper
 public interface FavoriteMapper {
     //いいね追加処理
-    @Insert("INSERT INTO favorites(user_id, u_id, created_at) VALUES(#{userId}, #{uId}, CURRENT_TIMESTAMP)")
+    @Insert("INSERT INTO favorites(user_id, up_id, created_at) VALUES(#{userId}, #{upId}, CURRENT_TIMESTAMP)")
     void insertFavorite(Favorites favorites);
 
     //いいね削除処理
-    @Delete("DELETE FROM favorites WHERE u_id = #{uId} AND user_id = #{userId}")
+    @Delete("DELETE FROM favorites WHERE up_id = #{upId} AND user_id = #{userId}")
     void deleteFavorite(Favorites favorites);
 
     //いいねをしてるかどうか確認
-    @Select("SELECT * FROM favorites WHERE u_id = #{uId} AND user_id = #{userId}")
+    @Select("SELECT * FROM favorites WHERE up_id = #{upId} AND user_id = #{userId}")
     Favorites getExistsFavorite(Favorites favorites);
 
     //いいね数取得
-    @Select("SELECT u_id, COUNT(*)AS favorite_count FROM favorites GROUP BY u_id")
+    @Select("SELECT up_id, COUNT(*)AS favorite_count FROM favorites GROUP BY up_id")
     List<FavoriteCount> getFavoriteCount();
 
 }

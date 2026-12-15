@@ -117,12 +117,15 @@ async function handleAuth(event, type) {
         fetchTimeline();
 
     } catch (error) {
-        messageBox.className = 'message error';
-        messageBox.textContent = error.message;
+        if (!response.ok) {
+            // サーバーから返されたエラー詳細（メッセージ）も読み取って表示する
+            const errorDetail = await response.text();
+            throw new Error(`エラー (${response.status}): ${errorDetail || response.url}`);
+        }
     }
 }
 
-// タイムラインデータ取得（未ログインでも実行可能）
+// タイムラインデータといいね数を一括取得 (GET /sns & GET /sns/favoriteCount)
 async function fetchTimeline() {
     const statusBox = document.getElementById('status-box');
     const timelineList = document.getElementById('timeline-list');
@@ -141,23 +144,36 @@ async function fetchTimeline() {
     }
 
     try {
-        const response = await fetch(TIMELINE_API_URL, {
-            method: 'GET',
-            headers: headers
-        });
+        // タイムライン一覧と、全投稿のいいね数リストを同時に取得
+        const [timelineRes, countsRes] = await Promise.all([
+            fetch(TIMELINE_API_URL, { method: 'GET', headers: headers }),
+            fetch(`${TIMELINE_API_URL}/favoriteCount`, { method: 'GET', headers: headers })
+        ]);
 
-        if ((response.status === 401 || response.status === 403) && token) {
+        if ((timelineRes.status === 401 || timelineRes.status === 403) && token) {
             localStorage.removeItem('jwt_token');
             updateAuthUI();
             fetchTimeline();
             return;
         }
 
-        if (!response.ok) {
-            throw new Error(`データの取得に失敗しました (ステータス: ${response.status})`);
+        if (!timelineRes.ok) {
+            throw new Error(`データの取得に失敗しました (ステータス: ${timelineRes.status})`);
         }
 
-        const uploads = await response.json();
+        const uploads = await timelineRes.json();
+        const rawCounts = countsRes.ok ? await countsRes.json() : [];
+
+        // List<FavoriteCount> の配列を { 投稿ID: いいね数 } の形に変換
+        const favoriteCounts = {};
+        if (Array.isArray(rawCounts)) {
+            rawCounts.forEach(item => {
+                const id = item.upId; // ★ item.uid ?? item.uId から変更
+                if (id !== undefined) {
+                    favoriteCounts[id] = item.favoriteCount ?? 0;
+                }
+            });
+        }
 
         if (!uploads || uploads.length === 0) {
             statusBox.className = 'status-message info';
@@ -167,7 +183,7 @@ async function fetchTimeline() {
         }
 
         statusBox.style.display = 'none';
-        renderUploads(uploads);
+        renderUploads(uploads, favoriteCounts);
 
     } catch (error) {
         statusBox.className = 'status-message error';
@@ -179,14 +195,16 @@ async function fetchTimeline() {
 // 投稿カードの描画
 // 投稿カードの描画（いいねボタン付き）
 // 投稿カードの描画（初期表示時のいいね状態チェック付き）
-function renderUploads(uploads) {
+function renderUploads(uploads, favoriteCounts = {}) {
     const timelineList = document.getElementById('timeline-list');
     const token = localStorage.getItem('jwt_token');
 
     uploads.forEach(item => {
-        const postId = item.uid ?? item.uId ?? '-';
+        const postId = item.upId ?? '-'; // ★ item.uid ?? item.uId から変更
         const parentId = item.parentId;
         const formattedDate = formatDateTime(item.createdAt);
+        // 該当投稿のいいね数を取得（存在しない場合は 0）
+        const count = favoriteCounts[postId] ?? 0;
 
         const card = document.createElement('div');
         card.className = 'post-card';
@@ -204,13 +222,15 @@ function renderUploads(uploads) {
       <div class="post-title">${escapeHtml(item.title || '')}</div>
       <div class="post-footer">
         <span>投稿ID: #${escapeHtml(String(postId))}</span>
-        <button class="btn-favorite" onclick="toggleFavorite(this, ${postId})">♡ いいね</button>
+        <button class="btn-favorite" data-count="${count}" onclick="toggleFavorite(this, ${postId})">
+          ♡ いいね <span class="fav-count">${count}</span>
+        </button>
       </div>
     `;
 
         timelineList.appendChild(card);
 
-        // ログイン中の場合、その投稿をすでにいいね済みか確認してボタンを更新
+        // ログイン中の場合、いいね済みか確認してボタンを更新
         if (token && postId !== '-') {
             const favButton = card.querySelector('.btn-favorite');
             checkFavoriteStatus(favButton, postId, token);
@@ -218,7 +238,7 @@ function renderUploads(uploads) {
     });
 }
 
-// 各投稿のいいね状態を取得してボタン表示を切り替える (GET /sns/favoriteExists/{uId})
+// 各投稿のいいね状態を取得してボタン表示を切り替える
 async function checkFavoriteStatus(buttonElement, uId, token) {
     try {
         const response = await fetch(`${TIMELINE_API_URL}/favoriteExists/${uId}`, {
@@ -233,29 +253,27 @@ async function checkFavoriteStatus(buttonElement, uId, token) {
             return;
         }
 
-        // ResponseEntity<Boolean> の true / false を取得
         const exists = await response.json();
+        const currentCount = Number(buttonElement.dataset.count || 0);
 
         if (exists === true) {
             buttonElement.classList.add('liked');
-            buttonElement.textContent = '♥ いいね済み';
+            buttonElement.innerHTML = `♥ いいね済み <span class="fav-count">${currentCount}</span>`;
         }
     } catch (error) {
         console.error(`投稿 #${uId} のいいね状態取得に失敗しました:`, error);
     }
 }
 
-// いいね登録・解除の切り替え処理
+// いいね登録・解除の切り替え処理（数値の増減付き）
 async function toggleFavorite(buttonElement, uId) {
     const token = localStorage.getItem('jwt_token');
 
-    // 未ログインの場合はログインモーダルを開く
     if (!token) {
         openAuthModal('login');
         return;
     }
 
-    // ボタンに 'liked' クラスが付いているかどうかで登録・解除を判定
     const isLiked = buttonElement.classList.contains('liked');
     const endpoint = isLiked
         ? `${TIMELINE_API_URL}/favorite/${uId}/delete`
@@ -280,13 +298,19 @@ async function toggleFavorite(buttonElement, uId) {
             throw new Error(`通信に失敗しました (ステータス: ${response.status})`);
         }
 
-        // 204 No Content（解除成功）と 200 OK（登録成功）の両方に対応
+        // 現在のカウント数を取得して +1 または -1 する
+        let currentCount = Number(buttonElement.dataset.count || 0);
+
         if (isLiked) {
+            currentCount = Math.max(0, currentCount - 1);
+            buttonElement.dataset.count = currentCount;
             buttonElement.classList.remove('liked');
-            buttonElement.textContent = '♡ いいね';
+            buttonElement.innerHTML = `♡ いいね <span class="fav-count">${currentCount}</span>`;
         } else {
+            currentCount += 1;
+            buttonElement.dataset.count = currentCount;
             buttonElement.classList.add('liked');
-            buttonElement.textContent = '♥ いいね済み';
+            buttonElement.innerHTML = `♥ いいね済み <span class="fav-count">${currentCount}</span>`;
         }
 
     } catch (error) {
@@ -323,8 +347,18 @@ function escapeHtml(str) {
 }
 
 // ログアウト処理
-function logout() {
+// ログアウト処理（画面のリストも完全にクリアする）
+function logout(optionalMessage) {
     localStorage.removeItem('jwt_token');
+    document.getElementById('timeline-list').innerHTML = ''; // 表示を完全にリセット
     updateAuthUI();
     fetchTimeline();
+
+    if (optionalMessage) {
+        openAuthModal('login');
+        const messageBox = document.getElementById('auth-message');
+        messageBox.className = 'message error';
+        messageBox.textContent = optionalMessage;
+    }
 }
+

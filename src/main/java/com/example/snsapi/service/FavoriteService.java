@@ -15,26 +15,26 @@ public class FavoriteService {
         this.favoriteRepository = favoriteRepository;
     }
 
-    public Favorites insertFavorite(long userId, long uId) {
+    public Favorites insertFavorite(long userId, long upId) {
         Favorites favorites = new Favorites();
         favorites.setUserId(userId);
-        favorites.setUId(uId);
+        favorites.setUpId(upId);
         favoriteRepository.insertFavorite(favorites);
 
         return favorites;
     }
 
-    public void deleteFavorite(long userId, long uId) {
+    public void deleteFavorite(long userId, long upId) {
         Favorites favorites = new Favorites();
         favorites.setUserId(userId);
-        favorites.setUId(uId);
+        favorites.setUpId(upId);
         favoriteRepository.deleteFavorite(favorites);
     }
 
-    public boolean getExistsFavorites(long userId, long uId) {
+    public boolean getExistsFavorites(long userId, long upId) {
         Favorites favorites = new Favorites();
         favorites.setUserId(userId);
-        favorites.setUId(uId);
+        favorites.setUpId(upId);
         if(favoriteRepository.getExistsFavorite(favorites) == null) {
             return false;
         }

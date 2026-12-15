@@ -21,34 +21,34 @@ public class FavoriteController {
 
 
     //お気に入り登録処理
-    @PostMapping("/favorite/{uId}")
-    public ResponseEntity<Favorites> favoriteAdd(@AuthenticationPrincipal CustomUserDetails customUserDetails, @PathVariable long uId) {
+    @PostMapping("/favorite/{upId}")
+    public ResponseEntity<Favorites> favoriteAdd(@AuthenticationPrincipal CustomUserDetails customUserDetails, @PathVariable long upId) {
 
-        Favorites favorites = favoriteService.insertFavorite(customUserDetails.getUserId(), uId);
+        Favorites favorites = favoriteService.insertFavorite(customUserDetails.getUserId(), upId);
 
         return ResponseEntity.ok(favorites);
     }
 
     //お気に入り削除
-    @DeleteMapping("/favorite/{uId}/delete")
-    public ResponseEntity<Void> favoriteDelete(@AuthenticationPrincipal CustomUserDetails customUserDetails, @PathVariable long uId) {
-        favoriteService.deleteFavorite(customUserDetails.getUserId(), uId);
+    @DeleteMapping("/favorite/{upId}/delete")
+    public ResponseEntity<Void> favoriteDelete(@AuthenticationPrincipal CustomUserDetails customUserDetails, @PathVariable long upId) {
+        favoriteService.deleteFavorite(customUserDetails.getUserId(), upId);
 
         return ResponseEntity.noContent().build();
     }
 
     //いいね状況確認
-    @GetMapping("/favoriteExists/{uId}")
-    public ResponseEntity<Boolean> favoriteExists(@AuthenticationPrincipal CustomUserDetails customUserDetails, @PathVariable long uId) {
-        boolean existsFavorite = favoriteService.getExistsFavorites(customUserDetails.getUserId(), uId);
+    @GetMapping("/favoriteExists/{upId}")
+    public ResponseEntity<Boolean> favoriteExists(@AuthenticationPrincipal CustomUserDetails customUserDetails, @PathVariable long upId) {
+        boolean existsFavorite = favoriteService.getExistsFavorites(customUserDetails.getUserId(), upId);
         return ResponseEntity.ok(existsFavorite);
     }
 
     //投稿ごとのいいね数取得
     @GetMapping("/favoriteCount")
     public ResponseEntity<List<FavoriteCount>> favoriteCount() {
-        favoriteService.getFavoriteCount();
+        List<FavoriteCount> favoriteCount = favoriteService.getFavoriteCount();
 
-        return ResponseEntity.ok(favoriteService.getFavoriteCount());
-    }
+        return ResponseEntity.ok(favoriteCount);
+    }//次はここからなおし
 }

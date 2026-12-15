@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 public class UploadViewModel {
     private long userId;
     private String username;
-    private long uId;
+    private long upId;
     private String title;
     private long parentId;
 //    private long favorite;
