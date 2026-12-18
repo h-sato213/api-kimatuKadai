@@ -50,5 +50,5 @@ public class FavoriteController {
         List<FavoriteCount> favoriteCount = favoriteService.getFavoriteCount();
 
         return ResponseEntity.ok(favoriteCount);
-    }//次はここからなおし
+    }
 }

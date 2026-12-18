@@ -15,11 +15,11 @@ public class SNSRepository {
         this.snsMapper = snsMapper;
     }
 
-//    public List<Upload>  getAllUploads() {
-//        return snsMapper.getAllUploads();
-//    }
-
     public List<UploadViewModel> getAllUploads() {
        return snsMapper.getAllUploads();
+    }
+
+    public void insertUpload(Upload upload) {
+        snsMapper.insertUpload(upload);
     }
 }

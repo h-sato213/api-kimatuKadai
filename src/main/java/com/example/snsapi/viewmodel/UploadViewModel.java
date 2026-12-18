@@ -12,6 +12,6 @@ public class UploadViewModel {
     private String title;
     private long parentId;
 //    private long favorite;
-//    private long view;
+    private long view;
     private LocalDateTime createdAt;
 }

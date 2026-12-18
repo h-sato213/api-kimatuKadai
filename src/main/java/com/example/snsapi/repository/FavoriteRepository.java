@@ -24,8 +24,8 @@ public class FavoriteRepository {
     }
 
     public Favorites getExistsFavorite(Favorites favorites) {
-        favoriteMapper.getExistsFavorite(favorites);
-        return favorites;
+        Favorites existsFavorites = favoriteMapper.getExistsFavorite(favorites);
+        return existsFavorites;
     }
 
     public List<FavoriteCount> getFavoriteCount() {

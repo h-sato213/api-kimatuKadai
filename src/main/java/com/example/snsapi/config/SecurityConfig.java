@@ -34,6 +34,7 @@ public class SecurityConfig {
                         .requestMatchers("/sns/auth/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/","/index.html","/app.js", "/favicon.ico", "/css/**", "/js/**", "/static/**").permitAll()
+                        .requestMatchers("/sns/upload").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

@@ -11,7 +11,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -24,11 +26,21 @@ public class SNSController {
     }
 
     @GetMapping
-    public ResponseEntity<List<UploadViewModel>> timeline(Model model, @AuthenticationPrincipal CustomUserDetails customUserDetails) {
+    public ResponseEntity<List<UploadViewModel>> timeline(@AuthenticationPrincipal CustomUserDetails customUserDetails) {
         List<UploadViewModel> uploads = snsService.getAllUploads();
 
-
         return ResponseEntity.ok(uploads);
+    }
+
+    @PostMapping
+    public ResponseEntity<Upload> uploadData(@AuthenticationPrincipal CustomUserDetails customUserDetails, UriComponentsBuilder uriBuilder, @RequestBody Upload upload){
+
+        upload.setUserId(customUserDetails.getUserId());
+        Upload createdUpload = snsService.insertUpload(upload);
+
+        URI location = uriBuilder.path("/sns/upload/{id}").buildAndExpand(createdUpload.getUpId()).toUri();
+
+        return ResponseEntity.created(location).body(createdUpload);
     }
 
 

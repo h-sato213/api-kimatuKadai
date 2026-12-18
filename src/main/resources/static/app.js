@@ -1,6 +1,10 @@
 const AUTH_API_URL = '/sns/auth';
 const TIMELINE_API_URL = '/sns';
 
+// ★この3行がファイルの先頭にあるか確認してください
+let allUploads = [];
+let allFavoriteCounts = {};
+let currentMainTab = 'timeline';
 // 初期表示：認証ボタンの切り替えとタイムライン取得を実行
 document.addEventListener('DOMContentLoaded', () => {
     updateAuthUI();
@@ -8,17 +12,41 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ログイン状態に応じてヘッダーボタンの表示を更新
+// ログイン状態に応じてボタンの表示を更新
 function updateAuthUI() {
     const token = localStorage.getItem('jwt_token');
     const btnOpenAuth = document.getElementById('btn-open-auth');
     const btnLogout = document.getElementById('btn-logout');
+    const fabPostBtn = document.getElementById('fab-post-btn'); // ★ID変更
 
     if (token) {
         btnOpenAuth.classList.add('hidden');
         btnLogout.classList.remove('hidden');
+        fabPostBtn.classList.remove('hidden'); // ★右下ボタンを表示
     } else {
         btnLogout.classList.add('hidden');
         btnOpenAuth.classList.remove('hidden');
+        fabPostBtn.classList.add('hidden'); // ★右下ボタンを隠す
+    }
+}
+
+// 投稿モーダルを開く
+function openPostModal() {
+    document.getElementById('post-error-msg').textContent = '';
+    document.getElementById('post-modal').classList.remove('hidden');
+    document.getElementById('post-title-input').focus();
+}
+
+// 投稿モーダルを閉じる
+function closePostModal() {
+    document.getElementById('post-modal').classList.add('hidden');
+    document.getElementById('post-error-msg').textContent = '';
+}
+
+// 投稿モーダル外側の背景クリックで閉じる
+function closePostModalOnBackdrop(event) {
+    if (event.target.id === 'post-modal') {
+        closePostModal();
     }
 }
 
@@ -126,6 +154,7 @@ async function handleAuth(event, type) {
 }
 
 // タイムラインデータといいね数を一括取得 (GET /sns & GET /sns/favoriteCount)
+// タイムラインデータといいね数を一括取得
 async function fetchTimeline() {
     const statusBox = document.getElementById('status-box');
     const timelineList = document.getElementById('timeline-list');
@@ -144,7 +173,6 @@ async function fetchTimeline() {
     }
 
     try {
-        // タイムライン一覧と、全投稿のいいね数リストを同時に取得
         const [timelineRes, countsRes] = await Promise.all([
             fetch(TIMELINE_API_URL, { method: 'GET', headers: headers }),
             fetch(`${TIMELINE_API_URL}/favoriteCount`, { method: 'GET', headers: headers })
@@ -164,26 +192,26 @@ async function fetchTimeline() {
         const uploads = await timelineRes.json();
         const rawCounts = countsRes.ok ? await countsRes.json() : [];
 
-        // List<FavoriteCount> の配列を { 投稿ID: いいね数 } の形に変換
         const favoriteCounts = {};
         if (Array.isArray(rawCounts)) {
             rawCounts.forEach(item => {
-                const id = item.upId; // ★ item.uid ?? item.uId から変更
+                const id = item.upId;
                 if (id !== undefined) {
                     favoriteCounts[id] = item.favoriteCount ?? 0;
                 }
             });
         }
 
-        if (!uploads || uploads.length === 0) {
-            statusBox.className = 'status-message info';
-            statusBox.style.display = 'block';
-            statusBox.textContent = '投稿がまだありません。';
-            return;
-        }
+        // 取得結果をグローバル変数に保存
+        allUploads = Array.isArray(uploads) ? uploads : [];
+        allFavoriteCounts = favoriteCounts;
 
-        statusBox.style.display = 'none';
-        renderUploads(uploads, favoriteCounts);
+        // 現在のタブ状態に合わせて描画
+        if (currentMainTab === 'search') {
+            handleSearch();
+        } else {
+            displayUploads(allUploads, '投稿がまだありません。');
+        }
 
     } catch (error) {
         statusBox.className = 'status-message error';
@@ -195,16 +223,21 @@ async function fetchTimeline() {
 // 投稿カードの描画
 // 投稿カードの描画（いいねボタン付き）
 // 投稿カードの描画（初期表示時のいいね状態チェック付き）
+// 投稿カードの描画（ユーザーネーム表示に対応）
 function renderUploads(uploads, favoriteCounts = {}) {
     const timelineList = document.getElementById('timeline-list');
     const token = localStorage.getItem('jwt_token');
 
     uploads.forEach(item => {
-        const postId = item.upId ?? '-'; // ★ item.uid ?? item.uId から変更
+        const postId = item.upId ?? '-';
         const parentId = item.parentId;
         const formattedDate = formatDateTime(item.createdAt);
-        // 該当投稿のいいね数を取得（存在しない場合は 0）
         const count = favoriteCounts[postId] ?? 0;
+
+        // username が含まれていればユーザー名を表示、なければユーザーIDを表示
+        const displayName = item.username
+            ? escapeHtml(String(item.username))
+            : `ユーザーID: ${escapeHtml(String(item.userId))}`;
 
         const card = document.createElement('div');
         card.className = 'post-card';
@@ -215,7 +248,7 @@ function renderUploads(uploads, favoriteCounts = {}) {
 
         card.innerHTML = `
       <div class="post-header">
-        <span class="user-badge">ユーザーID: ${escapeHtml(String(item.userId))}</span>
+        <span class="user-badge">@${displayName}</span>
         <span>${escapeHtml(formattedDate)}</span>
       </div>
       ${replyHtml}
@@ -230,7 +263,6 @@ function renderUploads(uploads, favoriteCounts = {}) {
 
         timelineList.appendChild(card);
 
-        // ログイン中の場合、いいね済みか確認してボタンを更新
         if (token && postId !== '-') {
             const favButton = card.querySelector('.btn-favorite');
             checkFavoriteStatus(favButton, postId, token);
@@ -360,5 +392,123 @@ function logout(optionalMessage) {
         messageBox.className = 'message error';
         messageBox.textContent = optionalMessage;
     }
+}
+async function handleCreatePost(event) {
+    event.preventDefault();
+    const token = localStorage.getItem('jwt_token');
+    const titleInput = document.getElementById('post-title-input');
+    const errorMsg = document.getElementById('post-error-msg');
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+
+    if (!token) {
+        openAuthModal('login');
+        return;
+    }
+
+    const title = titleInput.value.trim();
+    if (!title) {
+        errorMsg.textContent = '投稿内容を入力してください。';
+        return;
+    }
+
+    errorMsg.textContent = '';
+    submitBtn.disabled = true;
+
+    try {
+        const response = await fetch(TIMELINE_API_URL, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                title: title
+            })
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            logout('セッションが切れました。再度ログインしてください。');
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(`投稿に失敗しました (ステータス: ${response.status})`);
+        }
+
+        // 201 Created のレスポンスを受け取り、フォームを空にしてタイムラインを再取得
+        await response.json();
+        titleInput.value = '';
+        closePostModal(); // ★投稿成功後にモーダルを閉じる
+        fetchTimeline();
+
+    } catch (error) {
+        errorMsg.textContent = error.message;
+    } finally {
+        submitBtn.disabled = false;
+    }
+}
+// タイムラインタブと検索タブの切り替え
+function switchMainTab(tab) {
+    currentMainTab = tab;
+    const tabTimeline = document.getElementById('nav-tab-timeline');
+    const tabSearch = document.getElementById('nav-tab-search');
+    const searchBox = document.getElementById('search-box');
+
+    if (tab === 'timeline') {
+        tabTimeline.classList.add('active');
+        tabSearch.classList.remove('active');
+        searchBox.classList.add('hidden');
+        displayUploads(allUploads, '投稿がまだありません。');
+    } else {
+        tabTimeline.classList.remove('active');
+        tabSearch.classList.add('active');
+        searchBox.classList.remove('hidden');
+        document.getElementById('search-input').focus();
+        handleSearch();
+    }
+}
+
+// 検索キーワードによる絞り込み処理
+function handleSearch() {
+    const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+
+    if (!keyword) {
+        displayUploads(allUploads, 'キーワードを入力して投稿を検索できます。');
+        return;
+    }
+
+    // 投稿本文（title）またはユーザー名（username）にキーワードが含まれるものを抽出
+    const filtered = allUploads.filter(item => {
+        const title = (item.title || '').toLowerCase();
+        const username = (item.username || '').toLowerCase();
+        return title.includes(keyword) || username.includes(keyword);
+    });
+
+    displayUploads(filtered, `「${keyword}」に一致する投稿は見つかりませんでした。`);
+}
+
+// 検索入力のクリア
+function clearSearch() {
+    const input = document.getElementById('search-input');
+    input.value = '';
+    input.focus();
+    handleSearch();
+}
+
+// 投稿リストの表示制御（0件時のメッセージ表示を含む）
+function displayUploads(targetUploads, emptyMessage) {
+    const statusBox = document.getElementById('status-box');
+    const timelineList = document.getElementById('timeline-list');
+    timelineList.innerHTML = '';
+
+    if (!targetUploads || targetUploads.length === 0) {
+        statusBox.className = 'status-message info';
+        statusBox.style.display = 'block';
+        statusBox.textContent = emptyMessage;
+        return;
+    }
+
+    statusBox.style.display = 'none';
+    renderUploads(targetUploads, allFavoriteCounts);
 }
 

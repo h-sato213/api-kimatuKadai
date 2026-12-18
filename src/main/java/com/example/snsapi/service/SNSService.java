@@ -15,10 +15,13 @@ public class SNSService {
         this.snsRepository = snsRepository;
     }
 
-//    public List<Upload> getAllUploads() {
-//        return snsRepository.getAllUploads();
-//    }
     public List<UploadViewModel> getAllUploads() {
         return snsRepository.getAllUploads();
+    }
+
+    public Upload insertUpload(Upload upload) {
+        snsRepository.insertUpload(upload);
+
+        return upload;
     }
 }

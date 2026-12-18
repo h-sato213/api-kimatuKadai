@@ -268,6 +268,109 @@
             background-color: #ffebe9;
             color: #e0245e;
         }
+        /* ================= 新規投稿フォーム用スタイル ================= */
+        .post-form-card {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        .post-form-card textarea {
+            width: 100%;
+            border: 1px solid #dddfe2;
+            border-radius: 6px;
+            padding: 0.75rem;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            margin-bottom: 0.75rem;
+        }
+        .post-form-card textarea:focus {
+            outline: none;
+            border-color: #1877f2;
+        }
+        .post-form-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .post-error-msg {
+            color: #c5221f;
+            font-size: 0.85rem;
+        }
+        .btn-post-submit {
+            background-color: #1877f2;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 1.25rem;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-post-submit:hover {
+            background-color: #166fe5;
+        }
+        /* ================= タイムライン・検索タブ用スタイル ================= */
+        .nav-tabs {
+            display: flex;
+            background-color: #ffffff;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .nav-tab {
+            flex: 1;
+            padding: 0.85rem;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: #65676b;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+        }
+        .nav-tab:hover {
+            background-color: #f0f2f5;
+        }
+        .nav-tab.active {
+            color: #1877f2;
+            border-bottom: 3px solid #1877f2;
+        }
+        .search-box {
+            display: flex;
+            gap: 0.5rem;
+            background-color: #ffffff;
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        .search-box input {
+            flex: 1;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #dddfe2;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .btn-clear-search {
+            padding: 0.6rem 1rem;
+            background-color: #e4e6eb;
+            color: #050505;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .btn-clear-search:hover {
+            background-color: #d8dadf;
+        }
+        
     </style>
 </head>
 <body>
@@ -283,7 +386,31 @@
 </header>
 
 <!-- タイムライン（ログイン不要で常時表示） -->
+<!-- タイムライン・検索エリア -->
 <div class="timeline-container">
+
+    <!-- ★ここから追加：タブ切り替えバー -->
+    <div class="nav-tabs">
+        <button id="nav-tab-timeline" class="nav-tab active" onclick="switchMainTab('timeline')">
+            タイムライン
+        </button>
+        <button id="nav-tab-search" class="nav-tab" onclick="switchMainTab('search')">
+            検索
+        </button>
+    </div>
+
+    <!-- ★ここから追加：検索バー（検索タブ選択時のみ表示） -->
+    <div id="search-box" class="search-box hidden">
+        <input
+                type="text"
+                id="search-input"
+                placeholder="投稿内容や @ユーザー名 で検索..."
+                oninput="handleSearch()"
+        >
+        <button type="button" class="btn-clear-search" onclick="clearSearch()">クリア</button>
+    </div>
+    <!-- ★ここまで追加 -->
+
     <div id="status-box" class="status-message info">読み込み中...</div>
     <div id="timeline-list"></div>
 </div>
@@ -327,7 +454,34 @@
         <div id="auth-message" class="message"></div>
     </div>
 </div>
+<!-- ★タイムラインの中からは post-form-card を削除し、ここに移動 -->
 
+<!-- 右下に固定される新規投稿ボタン（ログイン時のみ表示） -->
+<button id="fab-post-btn" class="fab-post-btn hidden" onclick="openPostModal()" title="新規投稿">
+    ＋
+</button>
+
+<!-- 新規投稿モーダル -->
+<div id="post-modal" class="modal-overlay hidden" onclick="closePostModalOnBackdrop(event)">
+    <div class="modal-content">
+        <button class="btn-close-modal" onclick="closePostModal()" aria-label="閉じる">&times;</button>
+        <h2 style="font-size: 1.1rem; margin-bottom: 1rem;">新規投稿</h2>
+
+        <form id="new-post-form" onsubmit="handleCreatePost(event)">
+        <textarea
+                id="post-title-input"
+                rows="4"
+                placeholder="いまどうしてる？"
+                required
+                style="width: 100%; border: 1px solid #dddfe2; border-radius: 6px; padding: 0.75rem; font-size: 1rem; font-family: inherit; resize: vertical; margin-bottom: 0.75rem;"
+        ></textarea>
+            <div class="post-form-footer">
+                <span id="post-error-msg" class="post-error-msg"></span>
+                <button type="submit" class="btn-post-submit">投稿する</button>
+            </div>
+        </form>
+    </div>
+</div>
 <!-- 分離したJavaScriptファイルを読み込み -->
 <script src="/app.js"></script>
 </body>

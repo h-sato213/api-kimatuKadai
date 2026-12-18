@@ -3,7 +3,8 @@ create table upload(
     title varchar(255),
     user_id integer not null references users on delete cascade,
     parent_id integer,
-    created_at timestamp default CURRENT_TIMESTAMP
+    created_at timestamp default CURRENT_TIMESTAMP,
+    view integer default 0
 );
 
 create table users(
